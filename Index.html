@@ -1,0 +1,51 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>حاسبة تكلفة البناء (نموذج تجريبي)</title>
+<style>
+body{margin:0;background:#111;color:#f3e9c6;font-family:'Noto Kufi Arabic',Tahoma,sans-serif}
+.w{max-width:520px;margin:0 auto;padding:24px}
+h1{color:#d4af37;font-size:22px;margin:0 0 6px}
+.card{background:#1d1d1d;border:1px solid #d4af37;border-radius:12px;padding:18px;margin-top:14px}
+label{display:block;margin:12px 0 4px;font-size:14px}
+input,select{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #555;background:#000;color:#fff;font:inherit}
+button{margin-top:16px;width:100%;padding:12px;border:0;border-radius:8px;background:#d4af37;color:#000;font:inherit;font-weight:700;cursor:pointer}
+#out{font-size:15px}#out b{font-size:24px;color:#d4af37;display:block;margin:6px 0}
+.note{font-size:12px;color:#bbb;line-height:1.7}.err{color:#ff8a80}
+</style></head><body><div class="w">
+<h1>حاسبة تكلفة البناء التقديرية</h1>
+<div class="note">نموذج تجريبي: يحسب تقديراً تقريبياً بمعادلة ثابتة وواضحة. الأسعار المستخدمة أرقام افتراضية للتجربة وليست أسعار السوق.</div>
+<div class="card">
+<label for="area">المساحة (م²)</label><input id="area" type="number" min="20" max="5000" value="200">
+<label for="finish">مستوى التشطيب</label><select id="finish"><option value="economy">اقتصادي</option><option value="standard" selected>متوسط</option><option value="luxury">فاخر</option></select>
+<label for="floors">عدد الأدوار</label><input id="floors" type="number" min="1" max="10" value="1">
+<button id="go">احسب التقدير</button>
+</div>
+<div class="card" id="out" aria-live="polite">اضغط "احسب التقدير".</div>
+<div class="card note">المعادلة: التكلفة = المساحة × سعر المتر لمستوى التشطيب × (1 + 0.05 × (عدد الأدوار − 1)). النتيجة تظهر كمدى ±10%.<br>الأسعار الافتراضية بالريال للمتر: اقتصادي 1000، متوسط 1500، فاخر 2200.<br>هذا تقدير أولي وليس عرض سعر. المعادلة الحسابية ثابتة، وتم تطوير الصفحة بمساعدة الذكاء الاصطناعي.</div>
+</div>
+<script>// Fixed, transparent formula. Same input always gives the same output.
+// ALL RATES ARE PLACEHOLDERS, not real market prices.
+(function (root) {
+  var RATES = { economy: 1000, standard: 1500, luxury: 2200 }; // SAR per m2 (placeholder)
+  var FLOOR_EXTRA = 0.05;   // +5% per extra floor (placeholder)
+  var RANGE = 0.10;         // result shown as +/-10% range
+  function estimate(area, finish, floors) {
+    if (!(typeof area === 'number' && isFinite(area) && area >= 20 && area <= 5000)) throw new Error('area must be 20-5000');
+    if (!Object.prototype.hasOwnProperty.call(RATES, finish)) throw new Error('bad finish');
+    if (!(Number.isInteger(floors) && floors >= 1 && floors <= 10)) throw new Error('floors must be 1-10');
+    var mult = 1 + FLOOR_EXTRA * (floors - 1);
+    var base = Math.round(area * RATES[finish] * mult);
+    return { rate: RATES[finish], floorMultiplier: mult, estimate: base,
+      low: Math.round(base * (1 - RANGE)), high: Math.round(base * (1 + RANGE)) };
+  }
+  var api = { estimate: estimate, RATES: RATES, FLOOR_EXTRA: FLOOR_EXTRA, RANGE: RANGE };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Calc = api;
+})(this);
+</script>
+<script>
+var f=new Intl.NumberFormat('ar-SA-u-nu-latn');
+function run(){var o=document.getElementById('out');
+try{var r=Calc.estimate(parseFloat(document.getElementById('area').value),document.getElementById('finish').value,parseInt(document.getElementById('floors').value,10));
+o.innerHTML='التقدير التقريبي:<b>'+f.format(r.estimate)+' ريال</b>المدى المتوقع: '+f.format(r.low)+' إلى '+f.format(r.high)+' ريال<div class="note">سعر المتر: '+f.format(r.rate)+' (افتراضي) × معامل الأدوار '+r.floorMultiplier.toFixed(2)+'</div>';
+}catch(e){o.innerHTML='<span class="err">تأكد من القيم: المساحة 20 إلى 5000 م²، والأدوار من 1 إلى 10.</span>';}}
+document.getElementById('go').addEventListener('click',run);
+</script></body></html>
